@@ -1,0 +1,123 @@
+Esercizio 02 - Soluzione
+------------------------
+
+Nel seguito "user" indica il proprio username: /home/user e' la
+propria home (il path assoluto si ottiene con echo $HOME oppure pwd
+dopo cd).
+
+
+Parte 01
+--------
+
+cd                          (ci si porta nella propria home)
+mkdir soEx01
+cd soEx01
+mkdir src bin test
+mkdir src/include src/lib
+mkdir test/script test/results
+
+oppure, con un unico comando:
+mkdir -p ~/soEx01/src/include ~/soEx01/src/lib ~/soEx01/bin \
+         ~/soEx01/test/script ~/soEx01/test/results
+
+Verifica:
+ls -R ~/soEx01
+
+
+Parte 02
+--------
+
+Dal direttorio in cui e' stato scaricato il file:
+cp lab01e02in.txt /home/user/soEx01/src
+
+Dal direttorio src, solo path assoluti (anche per il file sorgente):
+cd /home/user/soEx01/src
+cp /home/user/soEx01/src/lab01e02in.txt /home/user/soEx01/test
+cp /home/user/soEx01/src/lab01e02in.txt /home/user/soEx01/test/script
+cp /home/user/soEx01/src/lab01e02in.txt /home/user/soEx01/test/results
+
+Verifica dell'esistenza e dei diritti:
+ls -l /home/user/soEx01/test/lab01e02in.txt
+ls -l /home/user/soEx01/test/script/lab01e02in.txt
+ls -l /home/user/soEx01/test/results/lab01e02in.txt
+
+Verifica del contenuto:
+cat  /home/user/soEx01/test/lab01e02in.txt
+more /home/user/soEx01/test/script/lab01e02in.txt
+less /home/user/soEx01/test/results/lab01e02in.txt
+(more e less visualizzano una pagina alla volta; si esce con q)
+
+diff /home/user/soEx01/src/lab01e02in.txt /home/user/soEx01/test/lab01e02in.txt
+diff /home/user/soEx01/src/lab01e02in.txt /home/user/soEx01/test/script/lab01e02in.txt
+diff /home/user/soEx01/src/lab01e02in.txt /home/user/soEx01/test/results/lab01e02in.txt
+(se i file sono uguali diff non stampa nulla)
+
+Cancellazione, sempre da src, solo path relativi:
+rm ../test/lab01e02in.txt
+rm ../test/script/lab01e02in.txt
+rm ../test/results/lab01e02in.txt
+
+Stessa sequenza dal direttorio soEx01 (path relativi a soEx01):
+cd ..                                   (ora in /home/user/soEx01)
+cp src/lab01e02in.txt test
+cp src/lab01e02in.txt test/script
+cp src/lab01e02in.txt test/results
+ls -l test/lab01e02in.txt test/script/lab01e02in.txt test/results/lab01e02in.txt
+diff src/lab01e02in.txt test/lab01e02in.txt
+diff src/lab01e02in.txt test/script/lab01e02in.txt
+diff src/lab01e02in.txt test/results/lab01e02in.txt
+rm test/lab01e02in.txt test/script/lab01e02in.txt test/results/lab01e02in.txt
+
+
+Parte 03
+--------
+
+Tutti i comandi dalla home (cd), con path relativi alla home.
+
+Copia "manuale" (un mkdir per ogni direttorio, un cp per ogni file;
+nel direttorio src e' rimasto il file lab01e02in.txt):
+mkdir soEx01backup
+mkdir soEx01backup/src soEx01backup/bin soEx01backup/test
+mkdir soEx01backup/src/include soEx01backup/src/lib
+mkdir soEx01backup/test/script soEx01backup/test/results
+cp soEx01/src/lab01e02in.txt soEx01backup/src
+
+Cancellazione "manuale" (prima i file, poi i direttori, dal basso
+verso l'alto: rmdir rimuove solo direttori vuoti):
+rm soEx01/src/lab01e02in.txt
+rmdir soEx01/src/include soEx01/src/lib
+rmdir soEx01/test/script soEx01/test/results
+rmdir soEx01/src soEx01/bin soEx01/test
+rmdir soEx01
+
+Versioni ricorsive (ricreando prima soEx01, ad esempio copiandolo da
+soEx01backup):
+cp -r soEx01backup soEx01        (copia ricorsiva: soEx01 non esiste)
+rm -r soEx01                      (cancellazione ricorsiva)
+cp -r soEx01 soEx01backup copierebbe soEx01 DENTRO soEx01backup se
+quest'ultimo esistesse gia'.
+(rm -ri chiede conferma per ogni file: utile per evitare errori)
+
+
+Parte 04
+--------
+
+pwd
+  Stampa il path assoluto del direttorio corrente, ad esempio
+  /home/user/soEx01
+
+wc lab01e02in.txt
+   100  467 3114 lab01e02in.txt
+  Stampa il numero di righe, di parole e di byte del file (con le
+  opzioni -l, -w, -c solo uno dei tre valori; -m conta i caratteri,
+  diversi dai byte per i caratteri UTF-8 su piu' byte).
+
+history
+  Stampa l'elenco dei comandi eseguiti in precedenza nella shell
+  (numerati); !n riesegue il comando numero n, !! l'ultimo comando.
+
+Manuale:
+man pwd
+man wc
+help history     (history e' un comando interno di bash: man history
+                  potrebbe non esistere)

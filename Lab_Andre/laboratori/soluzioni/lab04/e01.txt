@@ -1,0 +1,49 @@
+A.
+> gcc -Wall -o pgrm e01.c
+> ./pgrm < inFile.txt > pariFile.txt 2> dispariFile.txt
+
+(">" equivale a "1>"; l'ordine delle ridirezioni e' indifferente)
+
+
+
+B.
+1. Numero di file/direttori di primo livello nella propria home
+   (file nascosti inclusi, "." e ".." esclusi):
+
+> ls -A ~ | wc -l
+
+   Senza i file nascosti:
+
+> ls ~ | wc -l
+
+   Nota: quando l'uscita e' una pipe, ls stampa un nome per riga.
+   ls -l non va bene perche' aggiunge la riga "total"; ls -R conta
+   anche i sotto-direttori (e le loro intestazioni).
+
+2. Numero totale di stringhe (sequenze di caratteri separate da spazi,
+   tabulazioni o a-capo)
+   nei file lab01.txt, lab02.txt e lab03.txt:
+
+> cat lab01.txt lab02.txt lab03.txt | wc -w
+
+   oppure (l'ultima riga riporta il totale):
+
+> wc -w lab01.txt lab02.txt lab03.txt
+
+   Nota: wc -w (--words) conta proprio le stringhe cosi' definite;
+   wc -c (--bytes) conta i byte e wc -l le righe, quindi non sono
+   corretti per questa richiesta.
+
+3. Numero di processi attivi con proprietario "root":
+
+> ps -U root --no-headers | wc -l
+
+   (-U seleziona i processi per utente reale;
+   --no-headers elimina la riga di intestazione).
+   Alternativa equivalente:
+
+> ps -U root | tail -n +2 | wc -l
+
+   Nota: "ps aux | grep root | wc -l" e' sbagliato: conta tutte le
+   righe che contengono "root" in qualunque campo (ad esempio negli
+   argomenti dei comandi), incluso il processo grep stesso.

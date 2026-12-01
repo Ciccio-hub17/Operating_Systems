@@ -1,0 +1,117 @@
+Laurea in Ingegneria Informatica
+Corso di Sistemi Operativi
+Esercizi proposti per il laboratorio
+
+Esercitazione di laboratorio numero 02
+--------------------------------------
+
+
+
+Esercizio 01
+Analisi di programmi concorrenti
+--------------------------------
+
+Rappresentare il grafo di controllo del flusso (CFG) e l'albero di
+generazione dei processi dei seguenti tratti di codice.
+Indicare inoltre l'output prodotto su video.
+Verificare il risultato previsto mediante esecuzione (i programmi
+completi sono e01a.c, e01b.c, e01c.c ed e01d.c).
+
+A.
+for (i=1; i<=2; i++) {
+  if (!fork ())
+    printf ("%d\n", i);
+}
+printf ("%d\n", i);
+
+B.
+for (i=3; i>1; i--) {
+  if (fork ())
+    printf ("%d\n", i);
+}
+printf ("%d\n", i);
+
+C.
+for (i=0; i<2; i++) {
+  if (fork ())
+    fork ();
+}
+printf ("%d\n", i);
+
+D.
+for (i=2; i>=1; i--) {
+  if (!fork ())
+    printf ("%d\n", -i);
+  else
+    printf ("%d\n", i);
+}
+
+Domanda
+- Eseguire ciascun programma due volte: con l'output sul terminale
+  (./e01a) e con l'output rediretto su pipe (./e01a | cat) o su file.
+  Il numero di righe stampate e' lo stesso? Perche'?
+  (Suggerimento: si consideri la bufferizzazione dello standard
+  output e la funzione setbuf.)
+
+
+
+Esercizio 02
+System call fork e comandi di shell per processi
+------------------------------------------------
+
+Un programma riceve sulla riga di comando due valori interi non
+negativi, denominati n e t.
+Il programma (processo padre) deve creare 2 figli e terminare.
+Ciascun figlio deve creare a sua volta due figli e terminare.
+Il procedimento deve proseguire fino a quando sono in esecuzione i
+2^n processi foglia dell'albero.
+Questi ultimi attendono t secondi e visualizzano (a video) un
+messaggio di terminazione.
+Si noti che ogni processo interno dell'albero crea altri due processi
+e termina: solo i processi foglia dormono e visualizzano il messaggio
+di terminazione.
+
+Domande
+- Qual e' l'ordine di terminazione dei processi? E' sempre lo stesso?
+- Come si possono riconoscere i processi (PID e PPID)? Il PPID delle
+  foglie rimane invariato durante l'esecuzione? Perche'?
+
+Una volta eseguito il programma:
+A. cercare il PID dei vari processi con il comando ps
+   - dalla stessa shell
+   - da un'altra shell
+B. terminare l'esecuzione di alcuni processi con il comando kill,
+   eseguito
+   - dalla stessa shell
+   - da un'altra shell.
+
+
+
+Esercizio 03
+Grafo di precedenza
+-------------------
+
+Utilizzando le system call fork e wait, realizzare il seguente grafo
+di precedenza:
+
+          P1
+         /  \
+       P2    P3
+      /  \   | \
+    P4   P5  |  P6
+      \  /    \ /
+       P7      P8
+         \    /
+           P9
+
+Si osservi che tutti gli archi sono orientati verso il basso.
+A ogni processo Pi corrisponda un messaggio di stampa (si stampino la
+stringa "Pi" e il PID del processo).
+
+Verificare che le precedenze siano rispettate inserendo delle system
+call sleep nei vari rami del programma.
+
+Domanda
+- La system call wait restituisce il PID di un figlio terminato
+  qualsiasi. Che cosa accade se il processo che esegue P7 riceve,
+  attendendo P5, la terminazione di un altro figlio?

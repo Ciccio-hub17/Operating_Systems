@@ -1,0 +1,94 @@
+Codice
+------
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+int main () {
+  char str[100];
+  int i;
+
+  setbuf(stdout,0);
+  fork();
+  for (i=0; i<2; i++){
+    if (fork()!=0) {
+      sprintf (str, "echo system with i=%d", i);
+      system (str);
+    } else {
+      sprintf (str, "exec with i=%d", i);
+      execlp ("echo", "myPgrm", str, NULL);
+    }
+  }
+  return (0);
+}
+
+
+Albero di generazione dei processi
+----------------------------------
+
+                    P1
+     ______________/|\_______________
+    /        /      |      \         \
+  P2      P3(e0) S1(s0)  P4(e1)    S2(s1)
+  / \  \  \
+P5  S3  P6  S4
+(e0)(s0)(e1)(s1)
+
+dove:
+- P1 e' il processo iniziale; P2 e' creato dalla prima fork (fuori
+  dal ciclo) e prosegue l'esecuzione del programma come P1
+- P3, P4 (figli di P1) e P5, P6 (figli di P2) sono creati dalla fork
+  nel ciclo (fork() == 0): eseguono execlp e diventano il programma
+  echo, che stampa "exec with i=0" (e0) oppure "exec with i=1" (e1)
+  e termina. Il codice successivo (il resto del ciclo) non esiste
+  piu' nel processo, che quindi non crea altri processi
+- S1, S2 (figli di P1) e S3, S4 (figli di P2) sono le shell create da
+  system: system esegue fork, poi il figlio esegue /bin/sh -c "...";
+  la shell esegue il comando echo "system with i=0" (s0) oppure
+  "system with i=1" (s1). (Se echo non e' un comando interno della
+  shell, la shell crea un ulteriore processo, o si sostituisce con
+  exec, per eseguire /bin/echo.)
+In totale: 10 processi (6 "del programma" e 4 shell).
+Ordine dei figli di P1 (e, analogamente, di P2): P2, P3, S1, P4, S2.
+
+
+Output
+------
+
+Vengono stampate 8 righe (echo stampa i suoi argomenti: la parola
+"echo" della stringa passata a system e il nome "myPgrm" passato come
+argv[0] a execlp non compaiono):
+
+system with i=0     (da S1, cioe' da P1 tramite system, i=0)
+system with i=1     (da S2, P1, i=1)
+system with i=0     (da S3, P2, i=0)
+system with i=1     (da S4, P2, i=1)
+exec with i=0       (da P3)
+exec with i=1       (da P4)
+exec with i=0       (da P5)
+exec with i=1       (da P6)
+
+L'ordine delle righe non e' deterministico: dipende dallo scheduling
+dei processi. Alcuni vincoli tuttavia valgono sempre, perche' system
+attende la terminazione della shell:
+- "system with i=0" di P1 precede "system with i=1" di P1 e anche
+  "exec with i=1" di P4 (P4 viene creato solo dopo il ritorno di
+  system); lo stesso vale per P2
+- "exec with i=0" di P3 puo' invece comparire in qualunque posizione
+  rispetto alle stampe di P1 e P2.
+
+Un possibile output e' il seguente:
+
+system with i=0
+system with i=0
+exec with i=0
+exec with i=0
+system with i=1
+exec with i=1
+system with i=1
+exec with i=1
+
+Si noti inoltre che P1 e P2 non attendono i propri figli (nessuna
+wait): P1 puo' terminare prima che tutte le righe siano state stampate
+(e il prompt della shell puo' comparire in mezzo all'output).

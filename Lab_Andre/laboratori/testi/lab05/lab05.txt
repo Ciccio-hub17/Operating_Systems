@@ -1,0 +1,173 @@
+Laurea in Ingegneria Informatica
+Corso di Sistemi Operativi
+Esercizi proposti per il laboratorio
+
+Esercitazione di laboratorio numero 05
+--------------------------------------
+
+
+
+Esercizio 01
+Da ricorsione a concorrenza
+---------------------------
+
+Il programma C denominato
+lab05e01recursive.c
+riceve sulla riga di comando un valore intero n e, utilizzando la
+ricorsione (si veda la funzione binary), genera e visualizza tutti i
+2^n numeri binari su n bit.
+
+Trasformare il programma da ricorsivo a concorrente, ovvero sostituire
+il procedimento ricorsivo con la generazione (mediante la system call
+fork) di un numero adeguato di processi, in grado di visualizzare
+tutti i numeri binari in un ordine qualsiasi.
+
+Piu' in dettaglio, il programma non deve contenere alcuna chiamata
+ricorsiva: a ogni livello i (con 0 <= i < n) un processo deve generare
+due processi figli, uno dei quali fissa il bit i a 0 e l'altro a 1.
+Ciascun processo che ha fissato tutti gli n bit stampa il numero
+binario corrispondente.
+Ogni processo padre deve attendere la terminazione dei propri figli.
+
+Domande
+- Quanti processi vengono generati complessivamente in funzione di n?
+- Che cosa cambia se il padre genera il secondo figlio solo dopo
+  aver atteso la terminazione del primo? In che ordine vengono
+  visualizzati i numeri?
+- Che cosa accade se l'output del programma viene rediretto su un
+  file (./pgrm 3 > out.txt) e il messaggio iniziale viene stampato
+  con printf prima delle fork? Perche'? Come si puo' evitare?
+
+
+
+Esercizio 02
+Ordinamento di file
+-------------------
+
+Realizzare un programma concorrente con n thread, in grado di
+ordinare n file di ingresso, operando in parallelo su ciascun file,
+secondo le specifiche seguenti.
+
+Il programma (di nome pgrm) riceve 3 parametri sulla riga di comando
+pgrm n strA strB
+dove:
+- n e' un valore intero
+- strA e' una stringa che identifica il nome di n file di ingresso,
+  di nome strA1.txt, strA2.txt, ..., strAn.txt
+- strB e' una stringa che identifica il nome di n file di uscita,
+  di nome strB1.txt, strB2.txt, ..., strBn.txt
+
+Ciascun file di ingresso contiene:
+* sulla prima riga, il numero di interi memorizzati sulle righe
+  successive
+* sulle righe successive, tali interi (uno per riga).
+Il seguente e' un esempio corretto di file:
+
+5
+102
+99
+34
+234
+25
+
+Il programma, una volta generati gli n nomi dei file di ingresso e gli
+n nomi dei file di uscita, attiva n thread.
+Ciascun thread:
+- legge dal "proprio" file di ingresso il vettore di interi
+- ordina tale vettore in ordine numerico crescente (con un algoritmo
+  di ordinamento a scelta)
+- memorizza il risultato nel file di uscita corrispondente (con lo
+  stesso formato dei file di ingresso, ma senza la prima riga).
+
+Ad esempio, il comando
+pgrm 3 fileIn fileOut
+legge i file fileIn1.txt, fileIn2.txt, fileIn3.txt e
+genera i file fileOut1.txt, fileOut2.txt, fileOut3.txt.
+
+Si noti che il programma implementa di fatto il seguente grafo di
+precedenza:
+
+                Mi
+          /     |       \
+        R1      R2  ...  Rn
+        |       |        |
+        O1      O2  ...  On
+        |       |        |
+        W1      W2  ...  Wn
+          \     |       /
+                Mf
+
+in cui:
+- Mi e Mf sono le operazioni iniziali e finali del main
+- i flussi Ri, Oi e Wi rappresentano l'esecuzione del thread i-esimo,
+  il quale
+  - legge il proprio file di ingresso (Ri)
+  - lo ordina (Oi)
+  - lo memorizza sul proprio file di uscita (Wi).
+
+Domanda
+- Che cosa accade al grado di parallelismo se il main attende ciascun
+  thread (pthread_join) subito dopo averlo creato (pthread_create)?
+
+
+
+Esercizio 03
+Ordinamento e fusione di file
+-----------------------------
+
+Modificare il programma precedente in modo che le n sequenze ordinate
+(lette dagli n file di ingresso) vengano fuse (merge) per generare
+un'unica sequenza ordinata.
+
+Piu' in dettaglio:
+1. ciascun thread legge e ordina i dati memorizzati nel proprio file
+   (ma *non* li scrive su file)
+2. il main, una volta creati i thread, ne attende la terminazione e,
+   dopo la terminazione di ciascuno di essi, effettua la fusione
+   (merge) dei dati appena ordinati da tale thread con quelli fusi in
+   precedenza
+3. una volta terminati tutti i thread e fuse tutte le sequenze, il
+   main memorizza l'elenco completo dei dati ordinati su un unico
+   file di uscita.
+
+Il programma viene quindi eseguito come
+pgrm n strA fileOut
+dove il terzo parametro (fileOut) indica il nome completo dell'unico
+file di uscita.
+Per semplicita' (di allocazione delle strutture dati) e' possibile
+supporre che tutti i file contengano lo stesso numero m di valori e,
+eventualmente, che tale numero sia noto a priori.
+Una soluzione piu' generale gestisce file con un numero di valori
+diverso (come nei file di esempio forniti).
+
+Suggerimenti
+------------
+
+Si utilizzi una matrice per memorizzare i dati letti dai file di
+ingresso, dedicando una riga (o colonna) a ciascun file (oppure, in
+alternativa, un vettore di strutture con un campo vettoriale).
+Ogni thread manipoli esclusivamente la "propria" riga (o colonna)
+della matrice (o elemento del vettore) comune.
+
+Il main effettua la fusione delle sequenze ordinate a coppie, man mano
+che i thread terminano:
+- alla terminazione del primo thread fondera' 0 (zero) dati con m
+  nuovi dati
+- alla terminazione del secondo thread fondera' m vecchi dati con m
+  nuovi dati
+- alla terminazione del terzo thread fondera' 2*m vecchi dati con m
+  nuovi dati
+- ...
+Il main utilizza uno o piu' vettori di supporto per la fusione dei
+dati della matrice.
+
+Si osservi che pthread_join permette di attendere un thread
+*specifico* (non "il primo che termina"): e' quindi sufficiente
+attendere i thread nell'ordine di creazione, effettuando la fusione
+dopo ogni pthread_join.
+Attendere i thread nell'ordine effettivo di terminazione richiede
+strumenti di sincronizzazione esplicita (mutex, variabili condizione,
+semafori).
+Il main *non* deve verificare in modo ciclico (polling) il valore di
+variabili condivise modificate dai thread senza sincronizzazione:
+cio' costituisce una corsa critica (data race).

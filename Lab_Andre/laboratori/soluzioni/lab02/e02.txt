@@ -1,0 +1,50 @@
+Esercizio 02 - Risposte alle domande
+------------------------------------
+
+Programmi: e02verA.c (versione iterativa), e02verB.c (versione
+ricorsiva). Esecuzione, ad esempio: ./e02verA 3 30
+
+Ordine di terminazione
+- Ogni processo "interno" termina subito dopo avere creato i due
+  figli; le 2^n foglie terminano dopo t secondi.
+- L'ordine di terminazione dei processi interni, e quello delle
+  foglie tra loro, NON e' sempre lo stesso: dipende dallo scheduling
+  (le foglie dormono tutte t secondi, ma partono in istanti diversi e
+  vengono risvegliate in un ordine qualsiasi).
+- E' invece garantito che ogni processo interno termina dopo avere
+  creato i propri figli, e che le foglie terminano dopo almeno t
+  secondi dalla propria creazione.
+
+Riconoscere i processi (PPID)
+- All'inizio ogni processo stampa il proprio PID e il PID del padre
+  (PPID): i valori permettono di ricostruire l'albero.
+- Poiche' ogni padre termina prima dei figli, le foglie diventano
+  "orfane" e vengono adottate dal processo init (PID 1) o da un
+  processo "subreaper" (ad esempio systemd --user): il PPID stampato
+  dalle foglie al termine e' quindi diverso da quello iniziale (nella
+  prova effettuata, PPID=1).
+
+A. Ricerca dei PID con ps
+   - dalla stessa shell (eseguendo il programma in background):
+       ./e02verA 3 60 &
+       ps                     (processi del terminale corrente)
+       ps -l                  (formato lungo: anche PPID e stato)
+       ps -o pid,ppid,stat,cmd
+   - da un'altra shell (i processi non sono associati al terminale
+     di quella shell):
+       ps -e | grep e02verA
+       ps -ef | grep e02verA  (con UID, PID, PPID)
+       pgrep -l e02verA       (solo PID e nome)
+       ps -ef --forest        (albero dei processi)
+
+B. Terminazione dei processi con kill
+   - dalla stessa shell:
+       kill PID               (segnale SIGTERM)
+       kill -9 PID            (SIGKILL: non puo' essere ignorato)
+       kill %1                (job in background numero 1)
+   - da un'altra shell:
+       kill PID
+       pkill e02verA          (tutti i processi con quel nome)
+   Terminando una foglia non si stampa il suo messaggio finale; le
+   altre foglie proseguono normalmente. Il comando ps successivo
+   permette di verificarlo.

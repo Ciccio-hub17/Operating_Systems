@@ -1,0 +1,95 @@
+Note generali
+- Cercando a partire da "/" molti direttori non sono leggibili: per
+  eliminare i messaggi di errore si puo' aggiungere 2>/dev/null.
+- Il proprio utente e' indicato con $USER (oppure $(whoami)) e il
+  proprio gruppo con $(id -gn), invece di scrivere il nome per esteso.
+- -name confronta solo il NOME del file (ultimo elemento del path),
+  mentre -regex confronta l'INTERO path: con -regex occorre quindi
+  fare attenzione a non "catturare" anche i nomi dei direttori.
+- -exec cmd '{}' \; esegue cmd una volta per ogni file;
+  -exec cmd '{}' + esegue cmd una sola volta con tutti i file.
+
+
+
+1.
+find / -type f -name "*.exe" -size +1024c -executable
+oppure
+find / -type f -regex ".*\.exe" -size +1024c -executable
+
+Nota: -size +1k e' equivalente (la dimensione viene arrotondata per
+eccesso a multipli di 1 KiB, quindi +1k significa "almeno 1025 byte"),
+ma +1024c e' piu' esplicito.
+
+2.
+find / -type f -name "*.c" -size +100c -print
+oppure
+find / -type f -regex ".*\.c" -size +100c
+
+3.
+find / -type f -user $USER \( -name "*a*A*" -o -name "*A*a*" \) \
+  -exec tail -n 3 '{}' \;
+oppure
+find / -type f -user $USER -regextype posix-extended \
+  -regex ".*/[^/]*(a[^/]*A|A[^/]*a)[^/]*" -exec tail -n 3 '{}' \;
+
+Nota: la regex "(.*A.*a.*)|(.*a.*A.*)" e' errata, perche' e'
+verificata dall'intero path: ad esempio /home/Anna/data sarebbe
+selezionato anche se il nome "data" non contiene alcuna "A".
+Con -exec tail -n 3 '{}' + tail, ricevendo piu' file, ne stampa
+anche i nomi come intestazione.
+
+4.
+Nome (estensione inclusa) di esattamente 4 caratteri:
+find / -mindepth 3 -maxdepth 5 -type f -user $USER -size +249c \
+  -name "????" -exec wc -c '{}' \;
+find / -mindepth 3 -maxdepth 5 -type f -user $USER -size +249c \
+  -name "????" -exec wc -l '{}' \;
+oppure, con espressione regolare (4 caratteri diversi da "/" dopo
+l'ultima "/"):
+find / -mindepth 3 -maxdepth 5 -type f -user $USER -size +249c \
+  -regextype posix-extended -regex ".*/[^/]{4}" -exec wc -c '{}' \;
+
+Note
+- -size +249c significa "piu' di 249 byte", cioe' almeno 250 byte.
+- La regex ".*\/...." e' errata, perche' "." corrisponde anche a "/":
+  ad esempio .../ab/c e' selezionato pur avendo un nome di 1 carattere.
+- Se si interpreta "nome" come nome senza estensione:
+  -name "????.*"
+
+5.
+find / -type f -name "A*zzz*.???" -exec gzip '{}' \;
+
+Note
+- gzip comprime il file e lo sostituisce con la versione compressa
+  (nome.gz); gzip -k mantiene anche il file originale.
+- La soluzione con tar -zcvf crea un archivio, non e' quanto richiesto.
+- La regex ".*A.*zzz.*\...." e' errata: la "A" puo' trovarsi in un
+  direttorio del path e le "zzz" anche nel solo direttorio
+  (es. /home/Ann/fzzz.txt). Una versione corretta e':
+  find / -type f -regextype posix-extended \
+    -regex ".*/A[^/]*zzz[^/]*\.[^/.]{3}" -exec gzip '{}' \;
+- Senza -type f verrebbero selezionati anche i direttori.
+
+6.
+find / -type d -name "bin" -exec ls '{}' \;
+oppure (con il nome di ciascun direttorio come intestazione)
+find / -type d -name "bin" -exec ls '{}' +
+
+Nota: su molti sistemi /bin e' un link simbolico a /usr/bin e non
+viene quindi selezionato da -type d (lo e' /usr/bin).
+
+7.
+find / -type f -name "*.c" -group $(id -gn) ! -user $USER
+
+Nota: la soluzione senza -group trova i file .c di TUTTI gli altri
+utenti, non solo di quelli del proprio gruppo. La soluzione basata
+su "ls -la | cut -d ' '" e' fragile, perche' ls allinea le colonne
+con un numero variabile di spazi.
+
+8.
+find ~ -mindepth 1 -maxdepth 1 -user $USER -exec chmod go-rwx '{}' \;
+oppure
+find ~ -mindepth 1 -maxdepth 1 -user $USER -exec chmod go= '{}' +
+
+Nota: senza -mindepth 1 verrebbe modificato anche il direttorio di
+partenza (la home stessa, profondita' 0).

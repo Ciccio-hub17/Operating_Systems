@@ -1,0 +1,168 @@
+Laurea in Ingegneria Informatica
+Corso di Sistemi Operativi
+Esercizi proposti per il laboratorio
+
+Esercitazione di laboratorio numero 06
+--------------------------------------
+
+
+
+Esercizio 01
+Comunicazione mediante pipe
+---------------------------
+
+Implementare la soluzione del laboratorio 4, esercizio 4, realizzando
+la comunicazione tra i due processi mediante una pipe (invece che
+mediante un file).
+
+Ovvero, si realizzi un programma C che crei due figli: un produttore
+e un consumatore.
+Il figlio produttore legge da tastiera delle stringhe (sequenze di
+caratteri separate da spazi o a-capo) e le trasmette al consumatore.
+Il figlio consumatore converte le stringhe in caratteri maiuscoli e
+le visualizza su standard output.
+L'introduzione della stringa "end" termina sia i processi figli sia
+il processo padre.
+Il trasferimento delle stringhe avviene tramite pipe.
+
+Osservazioni
+------------
+
+1. La lunghezza delle stringhe trasferite nella pipe e' variabile e
+   ignota a priori.
+   E' quindi opportuno utilizzare un meccanismo (protocollo) di
+   comunicazione.
+   Ad esempio, e' possibile trasferire sulla pipe la dimensione della
+   stringa prima della stringa stessa, utilizzando un numero costante
+   di caratteri per codificare tale dimensione (es. "0005ciao!").
+   In alternativa, si possono trasferire messaggi di dimensione fissa
+   (pari alla lunghezza massima ammessa per le stringhe).
+2. Una read su una pipe puo' restituire meno byte di quelli richiesti:
+   si controlli sempre il valore restituito da read e write.
+3. Ciascun processo chiuda le estremita' della pipe che non utilizza
+   (incluso il padre, che non la utilizza affatto). In caso contrario
+   il consumatore non riceverebbe mai la fine del file (read che
+   restituisce 0) alla terminazione del produttore.
+
+Domanda
+- Nel laboratorio 4 i due processi si sincronizzavano mediante
+  segnali. Sono ancora necessari utilizzando una pipe? Perche'?
+
+
+
+Esercizio 02
+Pipe e sincronizzazione
+-----------------------
+
+Dato che la lettura da una pipe vuota e' un'operazione "bloccante",
+le pipe possono essere utilizzate per garantire una sincronizzazione
+"rigorosa" tra processi.
+Piu' nel dettaglio, utilizzando due pipe tra due processi, il primo
+processo puo' attendere il secondo tramite una lettura sulla prima
+pipe e il secondo puo' attendere il primo tramite una lettura sulla
+seconda pipe.
+
+Utilizzando questo meccanismo, si realizzi il procedimento seguente.
+Un processo padre genera un processo figlio.
+Dopo la creazione, entrambi i processi inviano messaggi su standard
+output (oppure su un file, a scelta) sincronizzandosi in modo che i
+messaggi siano (rigorosamente) alternati, ad esempio:
+
+I'm the father (PID=...)
+I'm the child  (PID=...)
+I'm the father (PID=...)
+I'm the child  (PID=...)
+I'm the father (PID=...)
+I'm the child  (PID=...)
+...
+
+Si noti che non si devono utilizzare sleep o pause, e non si deve
+scrivere codice soggetto a corse critiche.
+Dopo un numero prefissato di messaggi, il padre invii al figlio un
+messaggio di sincronizzazione particolare per indicare che
+l'esecuzione deve terminare.
+
+Domanda
+- Il programma alterna correttamente i messaggi anche quando lo
+  standard output e' rediretto su file (./pgrm > out.txt)?
+  Se no, perche'? (Si consideri la bufferizzazione di printf.)
+
+
+
+Esercizio 03
+Comando find
+------------
+
+Eseguire le operazioni seguenti con il comando find.
+Ove non diversamente indicato, la ricerca parte dalla radice "/" del
+file system.
+1. Visualizzare l'elenco dei file dell'albero radicato in "/" che
+   abbiano estensione ".exe", dimensione maggiore di 1024 byte e siano
+   eseguibili.
+2. Stampare il path di tutti i file con estensione ".c" e dimensione
+   maggiore di 100 byte.
+3. Rintracciare tutti i file regolari del proprio utente il cui nome
+   contenga almeno una "a" e almeno una "A", in qualunque ordine
+   (a...A oppure A...a). Di tali file visualizzare le ultime 3 righe.
+4. Rintracciare tutti i file del proprio utente, dal livello di
+   profondita' 3 al livello di profondita' 5, di dimensione di almeno
+   250 byte e il cui nome (estensione inclusa) sia formato da
+   esattamente 4 caratteri. Di tali file contare il numero di
+   caratteri. Ripetere la stessa operazione contando il numero di
+   righe.
+5. Rintracciare tutti i file del sistema il cui nome inizi con "A",
+   contenga 3 "z" consecutive e abbia un'estensione (qualsiasi) di
+   3 caratteri. Di tali file, creare la versione compressa (si veda il
+   manuale del comando gzip).
+6. Visualizzare il contenuto di tutti i direttori di nome "bin" a
+   partire dal direttorio radice del file system.
+7. Cercare tutti i file ".c" appartenenti al proprio gruppo, ma di
+   proprieta' di altri utenti (escluso il proprio!).
+8. Modificare i permessi di tutti i propri file presenti nel primo
+   livello del proprio direttorio home (senza scendere nei
+   sotto-direttori), in modo che tutti gli utenti diversi dal
+   proprietario non abbiano alcun permesso.
+
+Suggerimento: per evitare i messaggi di errore relativi ai direttori
+non accessibili, si ridirezioni lo standard error su /dev/null.
+
+
+
+Esercizio 04
+Filtri
+------
+
+Sia dato il file di nome
+lab06e04in.txt
+contenente l'elenco degli iscritti al corso di "Algorithms and
+programming" nell'anno accademico 2012-2013 (fonte: sito del
+Politecnico di Torino, servizi per gli studenti, iscritti ai corsi,
+con leggere modifiche manuali e alcune righe aggiunte per prova).
+I campi di ogni riga sono separati da 3 spazi; il cognome e il nome
+possono essere composti da piu' parole separate da uno spazio.
+
+Utilizzando i filtri noti (comandi sort, grep, cut, tr, uniq, etc.)
+e le pipe, visualizzare a video:
+01. L'elenco degli stessi dati ordinati per numero di matricola
+    decrescente (attenzione alla posizione dei numeri di matricola
+    89499 e 94799).
+02. L'elenco degli stessi dati ordinati per cognome.
+03. L'elenco degli studenti che hanno frequentato nel 2011/2012.
+04. L'elenco degli studenti di Ingegneria Informatica (INF1T3)
+    ordinato per numero di matricola.
+05. L'elenco degli studenti il cui numero di matricola termina per 2
+    oppure per 4, ordinato per cognome.
+06. L'elenco degli studenti di Ingegneria delle Telecomunicazioni
+    (TLC1T3) che devono ancora frequentare, ordinato per numero di
+    matricola decrescente.
+07. L'elenco degli studenti il cui cognome o nome contiene due lettere
+    "A" separate da due caratteri qualsiasi.
+08. L'elenco degli studenti il cui cognome o nome contiene due lettere
+    "A" separate da due caratteri qualsiasi, purche' nessuna delle due
+    "A" sia la prima o l'ultima lettera di una parola.
+09. Estrarre dal file solo i numeri di matricola, eliminare tutte le
+    cifre uguali a 0, sostituire tutte le cifre uguali a 8 con 1,
+    ordinare l'elenco risultante ed eliminare i duplicati (ogni valore
+    deve comparire una sola volta).
+10. Effettuare le stesse operazioni del punto 09, ma visualizzare solo
+    le righe duplicate e contarle.

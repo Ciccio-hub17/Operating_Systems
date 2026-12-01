@@ -1,0 +1,86 @@
+Codice
+------
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+int main () {
+  int i = 0;
+
+  setbuf(stdout,0);
+  while (i<=2 && fork()){
+    if (!fork()) {
+      fprintf (stdout, "Running Exec ...");
+      execlp ("echo", "echo", "i*i", (char *) 0);
+    }
+    i++;
+    fprintf (stdout, "Running System ...");
+    system ("echo i+i");
+  }
+
+  return (0);
+}
+
+
+Albero di generazione dei processi
+----------------------------------
+
+                         P
+   ______________________|___________________________
+  /     /     /      /      /     /      /     /     \
+C1    E1    S1     C2     E2    S2     C3    E3    S3
+     (i*i) (i+i)         (i*i) (i+i)        (i*i) (i+i)
+
+Il processo P (padre) esegue 3 iterazioni (i = 0, 1, 2); in ognuna:
+- la fork nella condizione del while crea Ck: nel figlio fork()
+  restituisce 0, quindi la condizione e' falsa, Ck esce dal ciclo e
+  termina (return 0) senza stampare nulla
+- la fork nel corpo del ciclo crea Ek (!fork() vero nel figlio): Ek
+  stampa "Running Exec ..." ed esegue execlp, diventando il programma
+  echo, che stampa "i*i" e termina
+- P incrementa i, stampa "Running System ..." ed esegue system, che
+  crea la shell Sk; la shell esegue echo, che stampa "i+i".
+Quando i vale 3 la condizione i<=2 e' falsa e, per la valutazione
+"cortocircuitata" dell'operatore &&, la fork non viene eseguita.
+In totale: P piu' 9 figli = 10 processi.
+Si noti che "i*i" e "i+i" sono stringhe costanti: echo non calcola
+nulla. Inoltre "i*i" e' passato a echo direttamente da execlp, senza
+alcuna shell, quindi il carattere '*' non viene espanso nei nomi dei
+file.
+
+
+Output
+------
+
+Poiche' stdout non e' bufferizzato (setbuf(stdout,0)), anche i
+messaggi stampati da fprintf compaiono subito; essi non terminano con
+'\n', quindi si "attaccano" all'output successivo.
+Vengono stampati:
+- 3 volte "Running Exec ..." seguito (da echo) da "i*i\n"
+- 3 volte "Running System ..." seguito (da echo) da "i+i\n"
+mescolati in ordine non deterministico. Vale comunque sempre che
+l'iterazione k+1 inizia solo dopo che la system dell'iterazione k e'
+terminata (system attende la shell).
+
+Un possibile output e' il seguente:
+
+Running System ...Running Exec ...i*i
+i+i
+Running System ...Running Exec ...i*i
+i+i
+Running System ...Running Exec ...i*i
+i+i
+
+Escludendo le stampe di fprintf, l'output e' costituito da 3 righe
+"i*i" e 3 righe "i+i", ad esempio:
+
+i*i
+i+i
+i*i
+i+i
+i*i
+i+i
+
+Il padre non attende i figli: i processi Ck ed Ek restano zombie fino
+alla terminazione di P.

@@ -1,0 +1,65 @@
+Esercizio 07 (Facoltativo) - Risposte alle domande
+--------------------------------------------------
+
+File: copy.h, copy.c, main.c, Makefile (in questo direttorio).
+Il Makefile suppone che il file di prova lab01e05in.txt si trovi nel
+direttorio padre (../lab01e05in.txt): modificare TESTIN se necessario.
+Tutti gli output riportati sono stati ottenuti eseguendo i comandi.
+
+1. Che cosa ricompila make?
+
+   Prima compilazione completa (make):
+     gcc -Wall -Wextra -g -c main.c
+     gcc -Wall -Wextra -g -c copy.c
+     gcc -Wall -Wextra -g -o mycp main.o copy.o
+
+   Nessuna modifica (make):
+     make: Nothing to be done for 'all'.
+   Tutti i target sono piu' recenti dei loro prerequisiti.
+
+   Dopo touch copy.c:
+     gcc -Wall -Wextra -g -c copy.c
+     gcc -Wall -Wextra -g -o mycp main.o copy.o
+   Solo copy.o e' piu' vecchio del suo prerequisito copy.c; main.o
+   non viene ricompilato. L'eseguibile viene ricollegato perche'
+   copy.o e' cambiato.
+
+   Dopo touch copy.h:
+     gcc -Wall -Wextra -g -c main.c
+     gcc -Wall -Wextra -g -c copy.c
+     gcc -Wall -Wextra -g -o mycp main.o copy.o
+   copy.h e' prerequisito di tutti i file oggetto (regola
+   %.o: %.c copy.h). Senza copy.h tra i prerequisiti, una modifica
+   dei prototipi non provocherebbe la ricompilazione: errore tipico
+   e difficile da individuare.
+
+2. Opzioni -n e -B
+
+   make -n (dry run) stampa i comandi che verrebbero eseguiti, senza
+   eseguirli: utile per verificare un Makefile.
+   make -B (always make) considera tutti i target da ricostruire,
+   indipendentemente dalle date dei file.
+
+3. Modificare le opzioni senza modificare il Makefile
+
+   Le variabili definite sulla riga di comando hanno la precedenza su
+   quelle definite nel Makefile:
+     make -B CFLAGS=-O2
+     gcc -O2 -c main.c
+     gcc -O2 -c copy.c
+     gcc -O2 -o mycp main.o copy.o
+   (-B forza la ricompilazione: i file oggetto esistenti erano stati
+   compilati con le opzioni precedenti, ma make non lo sa, perche'
+   confronta solo le date dei file.)
+
+4. Target clean e file di nome clean
+
+   Senza la dichiarazione .PHONY, make considera clean il nome di un
+   file da costruire: se il file esiste e la regola non ha
+   prerequisiti, il target risulta aggiornato e i comandi non vengono
+   eseguiti:
+     touch clean
+     make clean
+     make: 'clean' is up to date.
+   Con .PHONY: clean, make esegue sempre i comandi del target,
+   indipendentemente dall'esistenza di un file con quel nome.

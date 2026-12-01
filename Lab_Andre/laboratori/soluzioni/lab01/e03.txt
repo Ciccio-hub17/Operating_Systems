@@ -1,0 +1,96 @@
+Esercizio 03 - Soluzione
+------------------------
+
+Username e gruppi
+-----------------
+
+whoami            (proprio username)
+id                (UID, GID e tutti i gruppi di appartenenza)
+groups            (solo i nomi dei gruppi)
+(who mostra invece gli utenti collegati al sistema)
+
+E' possibile modificarli?
+- lo username no: solo l'amministratore (root) puo' modificarlo
+  (comando usermod)
+- l'appartenenza ai gruppi la decide l'amministratore (usermod -aG);
+  un utente puo' solo cambiare il gruppo associato ai propri file
+  (chgrp, tra i gruppi a cui appartiene) o il gruppo corrente della
+  shell (newgrp).
+
+
+Posizione della home e struttura di /home
+-----------------------------------------
+
+echo $HOME        (oppure: cd; pwd)  ad esempio /home/user
+ls -l /            (direttori di primo livello del file system)
+ls -l /home        (le home degli utenti del sistema)
+
+
+Diritti sui direttori
+---------------------
+
+ls -ld ~           (diritti della propria home)
+ls -l /home        (diritti delle home degli altri utenti)
+ls -l /home/altroUtente
+
+Se un direttorio di un altro utente non concede i diritti r e x a
+"other", non e' possibile ne' elencarne il contenuto ne' accedere ai
+suoi file: le protezioni non si possono superare (salvo per root).
+
+La propria home si puo' modificare, essendone proprietari, ad esempio:
+chmod 700 ~        (solo il proprietario puo' accedere)
+chmod 755 ~        (tutti possono leggere e attraversare)
+
+
+Diritti r e x su un direttorio
+------------------------------
+
+mkdir D; echo prova > D/f
+chmod u-r D
+ls D               -> Permission denied: senza r non si puo' leggere
+                      l'elenco dei file del direttorio
+cat D/f            -> funziona: con x si puo' attraversare il
+                      direttorio e accedere a un file di cui si
+                      conosce il nome
+chmod u+r,u-x D
+ls D               -> stampa i nomi dei file (con errori se si
+                      chiedono altre informazioni, ad esempio ls -l)
+cat D/f            -> Permission denied: senza x non si puo'
+                      attraversare il direttorio
+chmod u+x D
+
+Notazione ottale e simbolica (esempi):
+chmod 654 f        rw- r-x r--   (6 = rw-, 5 = r-x, 4 = r--)
+chmod u+w,g-x f    aggiunge w al proprietario, toglie x al gruppo
+chmod a-r f        toglie r a tutti (user, group, other)
+chmod go= f        nessun diritto a group e other
+
+
+Modifica ricorsiva
+------------------
+
+L'opzione ricorsiva di chmod e' -R (maiuscola):
+chmod -R a-r soEx01backup
+
+(chmod -r a-r soEx01backup e' errato: "-r" viene interpretato come
+modo "togli r" e "a-r" come nome di file, che non esiste.)
+
+Pero', per un utente normale, chmod -R a-r non funziona come atteso:
+chmod toglie il diritto r a soEx01backup PRIMA di leggerne il
+contenuto, e quindi non riesce piu' a elencarlo:
+  chmod: cannot read directory 'soEx01backup': Permission denied
+(verificato: solo il direttorio radice dell'albero viene modificato).
+Occorre modificare prima il contenuto e poi il direttorio, ad esempio
+con find e l'opzione -depth (visita in profondita'):
+find soEx01backup -depth -exec chmod a-r {} +
+
+Per ripristinare i diritti, invece, chmod -R funziona direttamente
+(verificato), perche' modifica ogni direttorio PRIMA di leggerne il
+contenuto, e in questo caso la modifica restituisce il diritto r:
+chmod -R u+r soEx01backup
+(con find occorre invece -exec ... \; e non -exec ... +:
+  find soEx01backup -exec chmod u+r {} \;
+con \; il comando viene eseguito su ogni direttorio prima di
+visitarne il contenuto, mentre con + i comandi vengono raggruppati ed
+eseguiti dopo, quando find ha gia' tentato, senza successo, di
+leggere i direttori: verificato).

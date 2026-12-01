@@ -1,0 +1,108 @@
+Esercizio 04 - Soluzione
+------------------------
+
+(Le dimensioni riportate sono quelle del file lab01e02in.txt fornito,
+3114 byte; date e ore sono indicative.)
+
+- Copia, hard link e link simbolico
+
+  cp    lab01e02in.txt lab01e02in.copy
+  ln    lab01e02in.txt lab01e02in.hl
+  ln -s lab01e02in.txt lab01e02in.sl
+
+- ls -l
+
+  -rw-r--r-- 1 user user 3114 Oct 14 12:37 lab01e02in.copy
+  -rw-r--r-- 2 user user 3114 Oct 14 12:37 lab01e02in.hl
+  lrwxrwxrwx 1 user user   14 Oct 14 12:37 lab01e02in.sl -> lab01e02in.txt
+  -rw-r--r-- 2 user user 3114 Oct 14 12:37 lab01e02in.txt
+
+  La seconda colonna indica il numero di hard link del file, cioe' il
+  numero di nomi (directory entry) che si riferiscono allo stesso
+  i-node.
+  "lab01e02in.txt" e "lab01e02in.hl" sono due nomi dello STESSO file
+  (stesso i-node, verificabile con ls -li): il contatore vale 2.
+  "lab01e02in.copy" e "lab01e02in.sl" sono file distinti, con un solo
+  nome ciascuno: il contatore vale 1.
+
+  Dimensioni:
+  - .txt e .hl hanno la stessa dimensione perche' sono lo stesso file
+  - .copy ha la stessa dimensione perche' e' una copia esatta
+  - .sl e' un link simbolico: il suo contenuto e' il path del file
+    puntato, "lab01e02in.txt", lungo 14 caratteri, da cui la
+    dimensione di 14 byte. La "l" all'inizio dei diritti indica il
+    tipo di file (link simbolico).
+
+- diff
+
+  diff lab01e02in.txt lab01e02in.copy
+  diff lab01e02in.txt lab01e02in.hl
+  diff lab01e02in.txt lab01e02in.sl
+
+  Nessuna differenza. Aprendo "lab01e02in.sl" il sistema operativo
+  riconosce il link simbolico e apre il file da esso puntato
+  ("lab01e02in.txt"): diff legge quindi il contenuto di quest'ultimo
+  e non i 14 byte del link.
+
+- Modifica di lab01e02in.txt con un editor (ad esempio aggiungendo
+  una riga)
+
+  ls -l
+  -rw-r--r-- 1 user user 3114 Oct 14 12:37 lab01e02in.copy
+  -rw-r--r-- 2 user user 3128 Oct 14 14:16 lab01e02in.hl
+  lrwxrwxrwx 1 user user   14 Oct 14 12:37 lab01e02in.sl -> lab01e02in.txt
+  -rw-r--r-- 2 user user 3128 Oct 14 14:16 lab01e02in.txt
+
+  - .txt e .hl sono lo stesso file: dimensione e data di modifica
+    cambiano per entrambi
+  - .copy e' un file distinto: non cambia
+  - .sl e' un file distinto (il link): la sua dimensione (14) e la
+    sua data non cambiano, ma il suo CONTENUTO, cioe' il file
+    puntato, e' quello modificato.
+
+  diff lab01e02in.txt lab01e02in.copy    -> riporta la differenza
+  diff lab01e02in.txt lab01e02in.hl      -> nessuna differenza
+  diff lab01e02in.txt lab01e02in.sl      -> nessuna differenza
+                                            (si confronta il file
+                                            con se stesso)
+
+  Attenzione: alcuni editor (ad esempio Emacs, o vim con certe
+  impostazioni) non riscrivono il file originale, ma salvano il testo
+  in un file nuovo e lo rinominano con il nome originale (eventualmente
+  conservando il vecchio come backup, "nome~"). In tal caso il nome
+  "lab01e02in.txt" si riferisce a un nuovo i-node: il vecchio file
+  resta accessibile come "lab01e02in.hl" (ed eventualmente come
+  backup "lab01e02in.txt~"), che quindi NON risulta modificato. Il
+  nuovo "lab01e02in.txt" ha un solo hard link; "lab01e02in.hl" ne ha
+  1, oppure 2 se l'editor conserva il vecchio file come backup.
+  Lo stesso accade modificando il file con sed -i (senza backup).
+
+- mv lab01e02in.txt lab01e02in.backup
+
+  ls -l
+  -rw-r--r-- 2 user user 3128 Oct 14 14:16 lab01e02in.backup
+  -rw-r--r-- 1 user user 3114 Oct 14 12:37 lab01e02in.copy
+  -rw-r--r-- 2 user user 3128 Oct 14 14:16 lab01e02in.hl
+  lrwxrwxrwx 1 user user   14 Oct 14 12:37 lab01e02in.sl -> lab01e02in.txt
+
+  mv cambia solo il nome (la directory entry), non il file: .backup e
+  .hl sono ancora lo stesso file (2 hard link).
+  Il link simbolico punta ancora al nome "lab01e02in.txt", che non
+  esiste piu': e' un link "rotto" (broken link), evidenziato di norma
+  in rosso da ls --color.
+
+  diff lab01e02in.backup lab01e02in.hl   -> nessuna differenza
+  diff lab01e02in.backup lab01e02in.sl
+  diff: lab01e02in.sl: No such file or directory
+
+  Il messaggio di errore si riferisce al file puntato dal link, che
+  non esiste.
+
+- touch lab01e02in.txt
+
+  Il link simbolico memorizza un nome (path), non un riferimento al
+  file: ora il nome "lab01e02in.txt" esiste di nuovo, e il link punta
+  al nuovo file (vuoto).
+
+  cat lab01e02in.sl      -> non stampa nulla e non segnala errori: il
+                            file puntato esiste ed e' vuoto.

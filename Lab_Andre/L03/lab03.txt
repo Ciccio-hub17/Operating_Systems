@@ -1,0 +1,169 @@
+Laurea in Ingegneria Informatica
+Corso di Sistemi Operativi
+Esercizi proposti per il laboratorio
+
+Esercitazione di laboratorio numero 03
+--------------------------------------
+
+
+
+Esercizio 01
+System call fork ed exec, funzione system
+-----------------------------------------
+
+Si riporti l'albero di generazione dei processi a seguito
+dell'esecuzione del seguente tratto di codice C (si considerino anche
+i processi creati dalla funzione system).
+Si indichi inoltre che cosa esso produce su video e per quale motivo.
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+int main () {
+  char str[100];
+  int i;
+
+  setbuf(stdout,0);
+  fork();
+  for (i=0; i<2; i++){
+    if (fork()!=0) {
+      sprintf (str, "echo system with i=%d", i);
+      system (str);
+    } else {
+      sprintf (str, "exec with i=%d", i);
+      execlp ("echo", "myPgrm", str, NULL);
+    }
+  }
+  return (0);
+}
+
+
+
+Esercizio 02
+System call fork ed exec, funzione system
+-----------------------------------------
+
+Si riporti l'albero di generazione dei processi a seguito
+dell'esecuzione del seguente tratto di codice C (si considerino anche
+i processi creati dalla funzione system).
+Si indichi inoltre che cosa esso produce su video e per quale motivo.
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+int main () {
+  int i = 0;
+
+  setbuf(stdout,0);
+  while (i<=2 && fork()){
+    if (!fork()) {
+      fprintf (stdout, "Running Exec ...");
+      execlp ("echo", "echo", "i*i", (char *) 0);
+    }
+    i++;
+    fprintf (stdout, "Running System ...");
+    system ("echo i+i");
+  }
+
+  return (0);
+}
+
+
+
+Esercizio 03
+System call fork, wait ed exec, funzione system
+-----------------------------------------------
+
+Un file contiene delle stringhe logicamente raggruppate in insiemi
+distinti.
+Ogni insieme di stringhe indica un comando Unix/Linux e i relativi
+parametri.
+Ogni insieme e' terminato dalla stringa "end".
+Il seguente e' un esempio corretto di file:
+
+ls -laR end
+less mioFile.c end
+mkdir tmpDir end
+cp mioFile.c tmpDir end
+
+Si osservi che, se si preferisce, si puo' supporre che la stringa
+"end" non sia presente nel file e che sia invece il carattere di fine
+riga '\n' a indicare la fine delle stringhe associate a un comando
+(un comando per riga).
+
+Scrivere un programma che, ricevuto il nome del file sulla riga di
+comando, esegua i comandi Unix/Linux indicati nel file utilizzando:
+* la funzione system, eseguendo i comandi uno dopo l'altro
+* una system call della famiglia exec (e' facolta' dello studente
+  decidere quale versione utilizzare), eseguendo un comando ogni 3
+  secondi: ogni 3 secondi il programma crea un processo figlio che
+  esegue il comando successivo.
+Al termine, il programma attenda la terminazione di tutti i processi
+figli (non devono rimanere processi zombie).
+
+Domande
+- Che cosa accade se il comando indicato nel file non esiste e il
+  figlio, dopo il fallimento della exec, non termina?
+- Perche' il figlio, dopo una exec fallita, dovrebbe terminare con
+  _exit invece che con exit?
+  (Suggerimento: il figlio condivide con il padre il descrittore, e
+  quindi la posizione corrente, del file che il padre sta leggendo
+  con fscanf/fgets.)
+- Quale differenza si osserva, nell'ordine dei messaggi, se lo
+  standard output del programma viene rediretto su file e non si
+  utilizza fflush prima di system e fork?
+
+
+
+Esercizio 04 (Facoltativo)
+Una semplice shell
+--------------------------
+
+Si realizzi un programma C che si comporti come una semplice shell.
+Il programma, ciclicamente:
+- visualizzi un prompt (ad esempio "myShell> ") e legga da tastiera
+  una riga di comando (al massimo 1024 caratteri)
+- suddivida la riga in parole separate da spazi o tabulazioni (non e'
+  richiesta la gestione di virgolette, ridirezioni e pipe); le righe
+  vuote vengano ignorate
+- esegua il comando indicato in un processo figlio, mediante una
+  system call della famiglia exec, e ne attenda la terminazione,
+  visualizzando il PID del figlio e il suo stato di terminazione
+  (codice di uscita oppure segnale che lo ha terminato)
+- se l'ultima parola della riga e' "&", esegua il comando in
+  background: non ne attenda la terminazione, ma ne visualizzi il PID
+  e torni subito a visualizzare il prompt; prima di ogni prompt
+  visualizzi lo stato dei comandi in background terminati nel
+  frattempo (senza bloccarsi se nessuno e' terminato)
+- gestisca direttamente (senza creare un figlio) i comandi interni
+  * exit: termina la shell (come anche la fine del file, Ctrl-D),
+    dopo avere atteso i comandi in background ancora in esecuzione
+  * cd dir: cambia il direttorio corrente (system call chdir).
+
+Esempio di esecuzione:
+
+myShell> echo ciao
+ciao
+[1234] exit status 0
+myShell> ls /nonexist
+ls: cannot access '/nonexist': No such file or directory
+[1235] exit status 2
+myShell> sleep 5 &
+[1236] started in background
+myShell> pwd
+/home/user
+[1237] exit status 0
+...
+myShell> exit
+
+Suggerimenti e domande
+- Si utilizzino waitpid (pid, &status, 0) per attendere un comando in
+  foreground, waitpid (-1, &status, WNOHANG) per raccogliere i comandi
+  in background terminati, e le macro WIFEXITED, WEXITSTATUS,
+  WIFSIGNALED, WTERMSIG per interpretare lo stato.
+- Perche' cd deve essere un comando interno, eseguito dalla shell
+  stessa e non da un processo figlio?
+- Che cosa accadrebbe ai comandi in background se la shell non
+  eseguisse mai waitpid su di essi?

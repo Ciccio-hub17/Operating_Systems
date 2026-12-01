@@ -1,0 +1,177 @@
+Esercizio 01 - Soluzione
+------------------------
+
+Notazione
+- P e' il processo iniziale; F1, F2, ... sono i figli di P; F11, F12,
+  ... sono i figli di F1, e cosi' via.
+- Negli alberi, a ogni livello corrisponde un'iterazione del ciclo;
+  accanto a ogni processo e' indicato il valore che stampa.
+- Si suppone lo standard output collegato al terminale (si veda la
+  nota finale per il caso di output rediretto).
+- L'ordine delle righe stampate non e' deterministico (dipende dallo
+  scheduling); e' deterministico il loro numero.
+
+
+A.
+--
+
+for (i=1; i<=2; i++) {
+  if (!fork ())
+    printf ("%d\n", i);        /* solo il figlio */
+}
+printf ("%d\n", i);            /* tutti, con i = 3 */
+
+CFG
+
+    i=1
+     |
+  +->[i<=2]--falso--> printf(i) --> fine
+  |    | vero
+  |  fork
+  |   /   \
+  | padre  figlio
+  |   |      |
+  |   |    printf(i)
+  |   \     /
+  |     i++
+  +------+
+
+Albero dei processi
+
+i=1:          P
+            /   \
+           P     F1          F1 stampa 1
+i=2:      / \    / \
+         P   F2 F1  F11      F2 e F11 stampano 2
+fine:    3   3   3   3       tutti stampano 3
+
+Processi: 4 (P, F1, F2, F11)
+Output (7 righe): 1, 2, 2, 3, 3, 3, 3 (in un ordine qualsiasi,
+compatibile con l'albero: ad esempio "1" precede le righe di F1 e
+F11).
+
+
+B.
+--
+
+for (i=3; i>1; i--) {
+  if (fork ())
+    printf ("%d\n", i);        /* solo il padre */
+}
+printf ("%d\n", i);            /* tutti, con i = 1 */
+
+CFG: come A, con il ramo printf sul padre invece che sul figlio.
+
+Albero dei processi
+
+i=3:          P
+            /   \
+           P     F1          P stampa 3
+i=2:      / \    / \
+         P   F2 F1  F11      P e F1 stampano 2
+fine:    1   1   1   1       tutti stampano 1
+
+Processi: 4 (P, F1, F2, F11)
+Output (7 righe): 3, 2, 2, 1, 1, 1, 1
+
+
+C.
+--
+
+for (i=0; i<2; i++) {
+  if (fork ())                 /* 1a fork */
+    fork ();                   /* 2a fork: solo il padre */
+}
+printf ("%d\n", i);            /* tutti, con i = 2 */
+
+CFG
+
+    i=0
+     |
+  +->[i<2]--falso--> printf(i) --> fine
+  |    | vero
+  |  fork
+  |   /   \
+  | padre  figlio
+  |   |      |
+  |  fork    |
+  |  /  \    |
+  |  \  /    |
+  |   \     /
+  |     i++
+  +------+
+
+Albero dei processi (a ogni iterazione ogni processo diventa 3: il
+padre crea un figlio con la prima fork e un altro con la seconda;
+il figlio della prima fork non esegue la seconda)
+
+P                     stampa 2
++-- F1   (1a fork, i=0)  stampa 2
+|   +-- F11 (1a fork, i=1)  stampa 2
+|   +-- F12 (2a fork, i=1)  stampa 2
++-- F2   (2a fork, i=0)  stampa 2
+|   +-- F21 (1a fork, i=1)  stampa 2
+|   +-- F22 (2a fork, i=1)  stampa 2
++-- F3   (1a fork, i=1)  stampa 2
++-- F4   (2a fork, i=1)  stampa 2
+
+Processi: 9 = 3^2
+Output (9 righe): 2 ripetuto 9 volte
+
+
+D.
+--
+
+for (i=2; i>=1; i--) {
+  if (!fork ())
+    printf ("%d\n", -i);       /* figlio */
+  else
+    printf ("%d\n", i);        /* padre */
+}
+
+CFG
+
+    i=2
+     |
+  +->[i>=1]--falso--> fine
+  |    | vero
+  |  fork
+  |   /      \
+  | padre    figlio
+  |   |        |
+  | printf(i) printf(-i)
+  |   \       /
+  |      i--
+  +-------+
+
+Albero dei processi
+
+i=2:          P
+            /   \
+           P     F1          P stampa 2, F1 stampa -2
+i=1:      / \    / \
+         P   F2 F1  F11      P e F1 stampano 1, F2 e F11 stampano -1
+
+Processi: 4 (P, F1, F2, F11)
+Output (6 righe): 2, -2, 1, -1, 1, -1
+
+
+Nota: output rediretto su file o pipe
+-------------------------------------
+
+Se lo standard output e' rediretto (ad esempio ./e01a > out.txt
+oppure ./e01a | cat), la libreria stdio utilizza un buffer pieno
+(non a righe): le righe stampate PRIMA di una fork restano nel buffer,
+vengono copiate nel figlio e stampate due volte.
+Risultati ottenuti eseguendo i programmi con l'output su pipe:
+
+A: 1 1 2 2 3 3 3 3       (8 righe invece di 7: F1 ha "1" nel buffer
+                          quando crea F11, che lo ristampa)
+B: 3 3 2 2 1 1 1 1       (8 righe invece di 7: P ha "3" nel buffer
+                          quando crea F2, che lo ristampa)
+C: 2 (9 volte)           (invariato: nessuna stampa prima delle fork)
+D: 2 2 -2 -2 1 1 -1 -1   (8 righe invece di 6: F2 ristampa il "2" di
+                          P, F11 ristampa il "-2" di F1)
+
+Per evitare il problema si puo' eseguire setbuf (stdout, NULL)
+all'inizio del programma, oppure fflush (stdout) prima di ogni fork.

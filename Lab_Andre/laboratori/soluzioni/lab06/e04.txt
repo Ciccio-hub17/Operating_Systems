@@ -1,0 +1,73 @@
+Nota generale
+I campi di lab06e04in.txt sono separati da 3 spazi, ma cognomi e nomi
+possono contenere spazi singoli (es. "BEN AYED"): per sort il campo 2
+e' quindi la prima parola del cognome.
+L'ordinamento alfabetico dipende dalla localizzazione: per ottenere
+l'ordinamento ASCII si puo' anteporre LC_ALL=C (es. LC_ALL=C sort ...).
+
+
+
+01.
+sort -k 1,1nr lab06e04in.txt
+oppure
+sort -n -r -k 1,1 lab06e04in.txt
+
+Senza -n (ordinamento alfabetico) 89499 e 94799 finirebbero in testa,
+perche' '9' > '1'.
+
+02.
+sort -b -k 2,2 lab06e04in.txt
+oppure (a parita' di prima parola del cognome, ordina sul resto riga)
+sort -b -k 2 lab06e04in.txt
+
+03.
+grep "2011/2012" lab06e04in.txt
+oppure
+grep "Frequentato" lab06e04in.txt
+
+04.
+grep "INF1T3" lab06e04in.txt | sort -k 1,1n
+
+05.
+grep "^[0-9]*[24] " lab06e04in.txt | sort -b -k 2,2
+oppure
+grep -e "^[0-9]*2\> " -e "^[0-9]*4\> " lab06e04in.txt | sort -b -k 2,2
+
+06.
+grep "TLC1T3" lab06e04in.txt | grep "Da frequentare" | sort -k 1,1nr
+
+07.
+grep "A..A" lab06e04in.txt
+
+Nota: nel file soltanto cognome e nome contengono lettere maiuscole
+"A" (gli altri campi sono codici, numeri e testo minuscolo), quindi
+la ricerca sull'intera riga equivale alla ricerca su cognome e nome.
+
+08.
+grep "[A-Z]A..A[A-Z]" lab06e04in.txt
+
+La prima "A" deve essere preceduta e la seconda seguita da una lettera
+(quindi nessuna delle due inizia o termina una parola).
+Nota: la soluzione
+grep "A..A" lab06e04in.txt | grep -v "\<A" | grep -v "A\>"
+e' errata: scarta tutte le righe che contengono una QUALSIASI parola
+che inizia o termina con "A" (es. "MASOUDI TARAMSARI ZAHRA", in cui
+"TARAMSARI" soddisfa la richiesta, ma "ZAHRA" termina con "A").
+
+09.
+cut -d ' ' -f 1 lab06e04in.txt | tr -d 0 | tr 8 1 | sort -n | uniq
+oppure (mediante sed: occorre il modificatore g per sostituire TUTTE
+le occorrenze in ogni riga, non solo la prima)
+cut -d ' ' -f 1 lab06e04in.txt | sed 's/0//g; s/8/1/g' | sort -n | uniq
+
+10.
+Righe duplicate:
+cut -d ' ' -f 1 lab06e04in.txt | tr -d 0 | tr 8 1 | sort -n | uniq -d
+Numero di righe duplicate:
+cut -d ' ' -f 1 lab06e04in.txt | tr -d 0 | tr 8 1 | sort -n | uniq -d | wc -l
+Righe duplicate con il numero di ripetizioni di ciascuna:
+cut -d ' ' -f 1 lab06e04in.txt | tr -d 0 | tr 8 1 | sort -n | uniq -dc
+
+Con il file fornito i duplicati sono 11946 (matricole 180946 e 108946)
+e 113511 (183581 e 883581). Usando sed senza g si ottiene solo il
+primo, perche' 883581 diventa 183581 e non 113511.

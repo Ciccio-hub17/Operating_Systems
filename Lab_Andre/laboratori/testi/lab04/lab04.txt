@@ -1,0 +1,202 @@
+Laurea in Ingegneria Informatica
+Corso di Sistemi Operativi
+Esercizi proposti per il laboratorio
+
+Esercitazione di laboratorio numero 04
+--------------------------------------
+
+
+
+Esercizio 01 (A & B)
+Comandi di shell per processi e ridirezione
+-------------------------------------------
+
+A.
+Scrivere un programma C in grado di leggere dei valori interi da
+standard input e di stampare
+- su standard output, mediante
+  fprintf (stdout, ...);
+  i numeri pari
+- su standard error, mediante
+  fprintf (stderr, ...);
+  i numeri dispari.
+Il programma termina quando viene introdotto il valore nullo (0),
+che non deve essere stampato.
+
+Si utilizzi la ridirezione per:
+- leggere gli interi dal file "inFile.txt", invece che da standard
+  input
+- scrivere i valori pari sul file "pariFile.txt", invece che su
+  standard output
+- scrivere i valori dispari sul file "dispariFile.txt", invece che su
+  standard error.
+
+B.
+Utilizzare pipe e ridirezione su comandi di shell per effettuare le
+operazioni seguenti:
+- contare il numero di file e direttori di primo livello (file
+  nascosti inclusi) presenti nella propria cartella "home"
+- una volta scaricati i testi dei laboratori in un direttorio
+  qualsiasi, visualizzare il numero totale di stringhe (sequenze di
+  caratteri separate da spazi, tabulazioni o a-capo) contenute nei
+  file lab01.txt, lab02.txt e lab03.txt
+- contare il numero di processi attivi sul sistema che hanno come
+  proprietario l'utente "root" (suggerimento: si consulti, mediante il
+  comando man, l'opzione -U del comando ps).
+
+
+
+Esercizio 02
+Exchange-sort concorrente su file
+---------------------------------
+
+Premessa numero 1.
+L'algoritmo di ordinamento per scambio (exchange-sort o bubble-sort)
+ordina un vettore confrontando (ed eventualmente scambiando) elementi
+contigui.
+La seguente e' una possibile implementazione (con ordinamento del
+vettore v di n elementi):
+
+for (i=0; i<n-1; i++) {
+  for (j=0; j<n-1-i; j++) {
+    if (v[j] > v[j+1]) {
+       val = v[j];
+       v[j] = v[j+1];
+       v[j+1] = val;
+    }
+  }
+}
+
+Al termine dell'iterazione i-esima del ciclo esterno, l'elemento
+maggiore tra quelli non ancora ordinati si trova in posizione n-1-i.
+
+Premessa numero 2.
+Un file binario puo' essere scritto (system call write) e letto
+(system call read) in modo casuale, posizionandosi sul dato desiderato
+mediante la system call lseek.
+
+Ad esempio, il programma
+lab04e02.c
+una volta ricevuto il nome di un file sulla riga di comando:
+- scrive nel file il vettore vet di 12 interi
+- rilegge il file a partire dall'ultimo elemento.
+
+Specifiche dell'esercizio.
+Si implementi in maniera *concorrente* e *multi-processo* l'algoritmo
+di bubble-sort.
+L'algoritmo, utilizzando le system call fork e wait e condividendo i
+dati su file (cioe' leggendo e scrivendo i dati sullo stesso file),
+deve effettuare l'ordinamento del file stesso.
+
+Il programma (il processo padre):
+- riceve sulla riga di comando il nome di un file binario contenente
+  n interi predefiniti
+- a ogni iterazione i del ciclo esterno "simula" il ciclo interno
+  generando (n-1-i) processi figli.
+
+Ognuno dei figli:
+- legge dal file due elementi adiacenti
+- li scambia, qualora necessario
+- li riscrive sul file
+- si sincronizza con gli altri processi figli per generare l'effetto
+  globale di ordinamento (cioe', a ogni iterazione del ciclo esterno,
+  il valore maggiore tra quelli rimanenti viene spostato in fondo al
+  file)
+- termina.
+
+La sincronizzazione tra i processi si realizza mediante le system call
+fork e wait: un processo che attende (wait) la terminazione di un
+figlio prima di proseguire (ad esempio, prima di generare il figlio
+successivo) garantisce che i confronti vengano eseguiti nello stesso
+ordine della versione sequenziale, evitando corse critiche sui dati
+del file.
+
+Domande
+- Che cosa accadrebbe se i figli di una stessa iterazione venissero
+  eseguiti senza sincronizzazione, cioe' contemporaneamente? (Si
+  considerino il figlio j e il figlio j+1: quale elemento del file
+  condividono?)
+- I figli ereditano il descrittore del file aperto dal padre: che cosa
+  condividono, oltre al file? Perche' cio' non crea problemi se i
+  figli operano uno alla volta?
+- Realizzare una seconda versione in cui il padre genera un figlio,
+  il figlio genera a sua volta un figlio, e cosi' via (catena di
+  processi), e i confronti vengono effettuati "a ritroso", cioe' da
+  ciascun processo dopo la terminazione del proprio figlio.
+  Quale coppia di elementi deve confrontare il processo a profondita'
+  d della catena?
+
+Osservazioni
+------------
+
+1. Operare su file e' indispensabile in quanto un processo padre e un
+   processo figlio non condividono lo spazio di indirizzamento (quindi,
+   ordinando un vettore, ordinerebbero di fatto vettori diversi).
+2. Il programma puo' essere generalizzato facendo in modo che il primo
+   degli interi memorizzati su file indichi il numero di interi
+   successivi presenti nel file.
+3. Utilizzare un file binario semplifica il posizionamento sul dato di
+   indice i, che si trova sempre a partire dal byte i*sizeof(int).
+   In un file ASCII, invece, il numero di caratteri occupati da un
+   intero non e' costante, ma dipende dal suo valore:
+   - 5     -> codifica ASCII = 1 carattere,
+              codifica binaria = sizeof(int) byte
+   - 12345 -> codifica ASCII = 5 caratteri,
+              codifica binaria = sizeof(int) byte.
+   Inoltre, nel caso ASCII occorrerebbe contare anche i caratteri
+   "aggiuntivi", quali i separatori e il '\n' di fine riga.
+
+
+
+Esercizio 03
+Utilizzo di segnali
+-------------------
+
+Scrivere un programma che, mediante l'utilizzo di segnali,
+sincronizzi due processi (un padre e un figlio) in modo che stampino
+alternativamente uno specifico messaggio.
+Il seguente e' un esempio di output:
+
+Child Woke-up
+Father Woke-up
+Child Woke-up
+Father Woke-up
+Child Woke-up
+Father Woke-up
+Child Woke-up
+Father Woke-up
+...
+
+Inserire opportune sleep per ridurre la probabilita' di corse
+critiche (ad esempio, che un segnale venga ricevuto prima che il
+destinatario si sia posto in attesa con pause).
+
+Domande
+- Perche' il gestore del segnale deve essere installato prima della
+  fork? Che cosa accadrebbe al figlio, in caso contrario?
+- Le sleep eliminano del tutto la corsa critica o la rendono solo
+  improbabile? Perche'?
+
+
+
+Esercizio 04
+Segnali e comunicazione mediante file
+-------------------------------------
+
+Implementare un programma in C che crea due figli: un produttore e un
+consumatore.
+Il figlio produttore legge da tastiera delle stringhe (parole
+separate da spazi o a-capo) e le trasferisce al consumatore.
+Il figlio consumatore converte le stringhe in caratteri maiuscoli e
+le visualizza su standard output.
+L'introduzione della stringa "end" termina in sequenza entrambi i
+processi figli e, di conseguenza, il processo padre.
+Il trasferimento delle stringhe avviene attraverso un file; la
+sincronizzazione tra i due processi avviene mediante segnali.
+
+Suggerimenti
+1) Derivare la soluzione da quella dell'esercizio precedente.
+2) I processi che comunicano non sono padre e figlio, ma due
+   "fratelli": occorre quindi fare in modo che ciascun figlio conosca
+   il PID del processo "fratello" (ad esempio, il produttore puo'
+   scrivere il proprio PID nel file insieme alla stringa).
