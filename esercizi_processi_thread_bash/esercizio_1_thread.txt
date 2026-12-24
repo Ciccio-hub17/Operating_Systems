@@ -1,0 +1,106 @@
+//esercizio 1 thread
+#include <stdio.h>
+#include <stdlib.h>
+#include <semaphore.h>
+#include <pthread.h>
+#include <unistd.h>
+
+int b1[6], b2[6];
+int in1 = 0, out1 = 0, in2 = 0, out2 = 0;
+sem_t piena1, piena2, vuota1, vuota2;
+int buoni = 0;
+
+void* Generatore (void* arg){
+	int n;
+	for (int i = 0; i < 30; i++){
+		n = (rand() % 100) + 1;
+		sem_wait(&piena1);
+		b1[in1++] = n;
+		sem_post(&vuota1);
+		if (in1 > 5){
+			in1 = in1 % 6;
+		}
+	}
+	sem_wait(&piena1);
+	b1[in1] = -1;
+	sem_post(&vuota1);
+	return NULL;
+}
+void* Stampante (void* arg){
+	while (1) {
+		int n1, n2;
+		sem_wait(&vuota2);
+		n1 = b2[out2++];
+		sem_post(&piena2);
+		if (n1 == -1){
+			break;
+		}
+		sem_wait(&vuota2);
+		if (out2 > 5){
+			out2 = out2 % 6;
+		}
+		n2 = b2[out2++];
+		if (out2 > 5){
+			out2 = out2 % 6;
+		}
+		sem_post(&piena2);
+		if (n2 == -1){
+			printf ("%d (singolo)\n", n1);
+			break;
+		}
+		else {
+			printf ("%d %d\n", n1, n2);
+		}
+	
+	return NULL;
+}
+void * Filtro (void* arg){
+	int n;
+	while (1){
+		sem_wait(&vuota1);
+		n = b1[out1++];
+		if (out1 > 5){
+			out1 = out1 % 6;
+		}
+		if (n == -1){
+			sem_wait(&piena2);
+			b2[in2] = -1;
+			sem_post(&vuota2);
+			break;
+		}
+		sem_post(&piena1);
+		if (n >= 50){
+			sem_wait(&piena2);
+			b2[in2++] = n;
+			sem_post(&vuota2);
+			if (in2 > 5){
+				in2 = in2 % 6;
+			}
+			buoni++;
+		}
+		
+	}
+	
+	return NULL;
+}
+
+int main (int argc, char ** argv){
+	sem_init(&piena1, 0, 6);
+	sem_init (&piena2, 0, 6);
+	sem_init(&vuota1, 0, 0);
+	sem_init(&vuota2, 0, 0);
+	pthread_t filtro, stampante, generatore;
+	pthread_create (&filtro, NULL, Filtro, NULL);
+	pthread_create (&stampante, NULL, Stampante, NULL);
+	pthread_create (&generatore, NULL, Generatore, NULL);
+
+	pthread_join(filtro);
+	pthread_join(stampante);
+	pthread_join(generatore);
+	sem_destroy (&piena1);
+	sem_destroy(&piena2);
+	sem_destroy (&vuota1);
+	sem_desroy(&vuota2);
+	printf ("Scartati: %d, Stampati: %d\n", 30-buoni, buoni);
+	return 0;
+}

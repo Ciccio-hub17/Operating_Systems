@@ -1,0 +1,15 @@
+#!/bin/bash
+if [[ ! -f "$1" || ! -r "$1" ]]; then
+	echo "Errore nel file" > &2
+	exit 1
+fi
+sum=0
+count=0
+while read -r ts user durata esito resto; do
+	if [[ "$user" == "$2" && "$esito" == "OK" ]]; then
+		sum=$((sum+durata))
+		count=$((count+1))
+	fi
+done < "$S1"
+echo "Sessioni valide per $2: $count; Totale complesivo: $sum"
+exit 0

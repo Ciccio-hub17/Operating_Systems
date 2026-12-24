@@ -1,0 +1,60 @@
+#include <stdio.h>
+#include <unistd.h>
+#include <sys/wait.h>
+#include <sys/types.h>
+#include <stdlib.h>
+
+int main (int argc, char** argv){
+	
+	int p0[2], p1[2], p2[2];
+	pipe(p0); pipe(p1); pipe(p2);
+	int filtraggio = 0;
+	if (fork () == 0){
+		//figlio 1
+		close (p2[0]); close (p2[1]);
+		close (p0[1]);
+		close (p1[0]);
+		int n1;
+		while (read(p0[0], &n1, sizeof(int)) == sizeof(int)) {
+			if (n1 % 3 == 0){
+				write (p1[1], &n1, sizeof(int));
+			}
+		}
+		close (p0[0]);
+		close (p1[1]);
+		return 0;
+	}
+	else { //padre
+		if (fork() == 0){ /figlio 2
+			close (p0[0]); close (p0[1]);
+			close (p1[1]);
+			close (p2[0]);
+			int n2;
+			while (read(p1[0], &n2, sizeof(int)) == sizeof(int)){
+				n2 *= 2;
+				write (p2[1], &n2, sizeof(int));
+			}
+			close (p1[0]);
+			close (p2[1]);
+			return 0;
+		}
+		close (p1[0]); close (p1[1]);
+		close (p0[0]);
+		close (p2[1]);
+		int n, letto;
+		for (int i = 0; i < 25; i++){
+			n = (rand() % 50) + 1;
+			write (p0[1], &n, sizeof(int)); 
+		}
+		close (p0[1]);
+		while (read (p2[0], &letto, sizeof(int)) == sizeof(int)){
+			filtraggio++;
+			printf ("%d\n", letto);
+		}
+		close (p2[0]);
+	}
+	wait (NULL);
+	wait (NULL);
+	printf ("Sopravissuti: %d\n", filtraggio);
+	return 0;
+}

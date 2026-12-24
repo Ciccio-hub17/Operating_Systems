@@ -1,0 +1,21 @@
+#!/bin/bash
+if [[ ! -e "$1" || ! -d "$1" || "$#" -ne 2 ]]; then
+	echo "Problema con gli argomenti"
+	exit 1
+fi
+totale=0
+for f in "$1"/*.log; do
+	if [[ -d "$f" ]]; then
+		continue
+	fi
+
+	conteggio=0
+	while read -r tipo resto; do
+		if [[ $tipo" == "$2" ]]; then
+			conteggio=$((conteggio + 1))
+			totale=$((totale+1))	
+		fi
+	done < "$f"
+	echo "$(basename "$f"): $conteggio"
+done
+echo "$totale"

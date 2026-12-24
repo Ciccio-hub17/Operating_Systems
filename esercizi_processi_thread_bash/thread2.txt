@@ -1,0 +1,70 @@
+#include <stdio.h>
+#include <unistd.h>
+#include <pthread.h>
+#include <semaphore.h>
+#include <stdlib.h>
+
+int occupate = 0, rinunce = 0, serviti = 0;
+pthread_mutex_t sem_occ, sem_rin;
+sem_t sem_cass, sem_servito;
+
+void * Cassiere (void* arg){
+	while (1){
+		pthread_mutex_lock (&sem_rin);
+		if (rinunce + serviti >= 15){
+			pthread_mutex_unlock (&sem_rin);
+			break;
+		}
+		pthread_mutex_unlock (&sem_rin);
+		sem_wait(&sem_cass);
+		usleep(500000);
+		pthread_mutex_lock (&sem_occ);
+		occupate--;
+		pthread_mutex_unlock (&sem_occ);
+		serviti++;
+		sem_post(&sem_servito);
+	}
+	
+	printf ("Rinunciatari: %d, Serviti: %d\n", rinunce, serviti);
+	return NULL;
+}
+
+void* Cliente (void* arg){
+	sleep(rand() % 5);
+	
+	pthread_mutex_lock (&sem_occ);
+	if (occupate == 4){
+		pthread_mutex_lock (&sem_rin);
+		rinunce++;
+		pthread_mutex_unlock(&sem_rin);
+		pthread_mutex_unlock(&sem_occ);
+		return NULL;
+	}
+	occupate++;
+	pthread_mutex_unlock(&sem_occ);
+	sem_post(&sem_cass);
+	sem_wait(&sem_servito);
+	return NULL;
+}
+
+int main (int argc, char** argv){
+	pthread_mutex_init (&sem_occ, 0, 0);
+	pthread_mutex_init (&sem_rin, 0, 0);
+	sem_init (&sem_cass);
+	sem_init (&sem_servito);
+	pthread_t c[15], cassiere;
+	pthread_create (&cassiere, NULL, Cassiere, NULL);
+	for (int i = 0; i < 15; i++){
+		pthread_create (&c[i], NULL, Cliente, NULL);
+	}
+	for (int i = 0; i < 15; i++){
+		pthread_join (c[i]);
+	}
+	pthread_join (cassiere);
+	
+	pthread_mutex_destroy (&sem_occ, 0);
+	pthread_mutex_destroy (&sem_rin, 0);
+	sem_destroy (&sem_cass);
+	sem_destroy (&sem_servito);
+	return 0;
+}

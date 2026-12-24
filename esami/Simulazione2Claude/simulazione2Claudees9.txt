@@ -1,0 +1,73 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <pthread.h>
+#include <semaphore.h>
+#include <unistd.h>
+
+int linea = 4, count = 12, serviti = 0;
+sem_t sem_operatore, semLinea, conteggio, servito;
+
+void* f_operatore (void* arg){
+	while (1){
+		sem_wait(&sem_operatore);
+		sem_wait(&conteggio);
+		if (count == 0){
+			sem_post(&conteggio);
+			break;
+		}
+		sem_post(&conteggio);
+		sem_wait(&semLinea);
+		linea++;
+		sem_post(&semLinea);
+		usleep(500000);
+		serviti++;
+		sem_post(&servito);
+	}
+	printf ("Serviti: %d, Non serviti: %d\n", serviti, 12-serviti);
+	return NULL;
+	
+} 
+
+void* cliente (void* arg){
+	sleep(rand() % 5);
+	sem_wait(&sem_linea);
+	if (linea == 0){
+		printf ("Linea occupata, riprovo più tardi\n");
+		sem_post(&semLinea);
+	}
+	else{
+		linea--;
+		sem_post(&semLinea);
+		sem_post(&operatore);
+		sem_wait(&servito);
+	}
+	sem_wait(&conteggio);
+	count--;
+	if (count == 0){
+		sem_post(&sem_operatore);
+		
+	}
+	sem_post(&conteggio);
+	return NULL;
+}
+
+int main (int argc, char ** argv){
+	pthread_t operatore, clienti[12];
+	sem_init(&operatore, 0, 0);
+	sem_init (&servito, 0, 0);
+	sem_init(&conteggio, 0, 1);
+	sem_init(&semLinea, 0, 1);
+	for (int i = 0; i < 12; i++){
+		pthread_create(&clienti[i], NULL, cliente, NULL);
+	}
+	pthread_create(&operatore, NULL, f_operatore, NULL);
+	for (int i = 0; i < 12; i++){
+		pthread_join (clienti[i]);
+	}
+	pthread_jojn(operatore);
+	sem_destroy(&sem_operatore);
+	sem_destroy(&servito);
+	sem_destroy(&conteggio);
+	sem_destroy(&semLinea);
+	return 0;
+}
